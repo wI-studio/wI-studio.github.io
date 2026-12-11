@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>WK Studio – Mes applis</title>
+<meta name="claude:search" content="Petite vitrine web pour télécharger des applications Android (APK) gratuites : une carte par appli avec logo, description, version et bouton de téléchargement, plus un guide d’installation en trois étapes. Style coloré, comparable à un mini magasin d’applis.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='88' font-size='88'%3E🧮%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f3f0ff;--card:#fff;--text:#231b4a;--muted:#6d63a3;--line:#ddd5fa;--accent:#7c5cff;--cta:#ff4f81;--cta-s:#b8285a;--cta-t:#fff;--note:#fff4cc;--note-t:#5a4500;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17122e;--card:#231b4a;--text:#f3efff;--muted:#a79fd6;--line:#352a66;--note:#3a2f00;--note-t:#ffe9a0}}
+:root[data-theme="dark"]{--bg:#17122e;--card:#231b4a;--text:#f3efff;--muted:#a79fd6;--line:#352a66;--note:#3a2f00;--note-t:#ffe9a0}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Nunito","Varela Round",ui-rounded,"Roboto",system-ui,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:0 18px 40px}
+header{text-align:center;padding:44px 0 26px}
+.logo{display:inline-grid;place-items:center;width:76px;height:76px;border-radius:24px;background:linear-gradient(135deg,#7c5cff,#ff4f81);font-size:40px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+h1{margin:16px 0 4px;font-size:34px;font-weight:800}
+header p{margin:0;color:var(--muted);font-size:17px}
+h2.sec{font-size:20px;margin:34px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;gap:14px;align-items:center}
+.ic{width:72px;height:72px;border-radius:18px;background:var(--bg);display:grid;place-items:center;font-size:38px;overflow:hidden;flex:none}
+.ic img{width:100%;height:100%;display:block}
+.card h2{margin:0;font-size:22px}
+.meta{margin:2px 0 0;color:var(--muted);font-size:14px}
+.desc{margin:0;color:var(--text);flex:1}
+.btn{display:block;text-align:center;text-decoration:none;background:var(--cta);color:var(--cta-t);font-weight:800;font-size:17px;padding:13px;border-radius:18px;box-shadow:0 5px 0 var(--cta-s);transition:transform .06s,box-shadow .06s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--cta-s)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+ol{padding-left:22px;margin:0}
+ol li{margin:0 0 10px}
+.note{background:var(--note);color:var(--note-t);border-radius:18px;padding:14px 16px;margin-top:16px;font-size:15px}
+footer{text-align:center;color:var(--muted);font-size:14px;padding-top:30px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" aria-hidden="true">🧮</div>
+    <h1>WK Studio</h1>
+    <p>Mes applis Android, à télécharger gratuitement.</p>
+  </header>
+
+  <h2 class="sec">Mes applis</h2>
+  <section class="grid" id="apps" aria-live="polite"></section>
+
+  <h2 class="sec">Comment installer ?</h2>
+  <ol>
+    <li>Touche <b>Télécharger l’APK</b>. Chrome peut afficher un avertissement : touche <b>Télécharger quand même</b>.</li>
+    <li>Ouvre le fichier téléchargé. Si le téléphone le demande, active <b>Autoriser depuis cette source</b>, puis reviens en arrière.</li>
+    <li>Touche <b>Installer</b>. Si Play Protect avertit, touche <b>Installer quand même</b>.</li>
+  </ol>
+  <div class="note">Ces applis ne viennent pas du Play Store : télécharge-les uniquement depuis cette page.</div>
+
+  <footer>© WK Studio</footer>
+</main>
+<script>
+const FALLBACK = [
+  {name:"Calculo", icon:"calculo.svg", description:"Une calculatrice colorée avec mascotte, défi du jour, thèmes, sons et partage de l’addition.", version:"2.0", size:"≈ 0,6 Mo", apk:"Calculo.apk"}
+];
+function el(t, c, x){ const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
+function card(a){
+  const c = el('article', 'card'), ic = el('div', 'ic');
+  if (/\.(svg|png|jpe?g|webp)$/i.test(a.icon || '')) { const i = document.createElement('img'); i.src = a.icon; i.alt = ''; ic.appendChild(i); }
+  else ic.textContent = a.icon || '📱';
+  const t = el('div'); t.append(el('h2', '', a.name), el('p', 'meta', ['v' + a.version, a.size].filter(Boolean).join(' · ')));
+  const top = el('div', 'top'); top.append(ic, t);
+  const b = el('a', 'btn', 'Télécharger l’APK'); b.href = a.apk; b.setAttribute('download', '');
+  c.append(top, el('p', 'desc', a.description), b);
+  return c;
+}
+fetch('apps.json', {cache:'no-store'})
+  .then(r => { if (!r.ok) throw 0; return r.json(); })
+  .catch(() => FALLBACK)
+  .then(list => { const g = document.getElementById('apps'); list.forEach(a => g.appendChild(card(a))); });
+</script>
+</body>
+</html>

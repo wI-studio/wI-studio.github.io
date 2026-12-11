@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Calculo",
+    "icon": "calculo.svg",
+    "description": "Une calculatrice colorée avec mascotte, défi du jour, thèmes, sons et partage de l’addition.",
+    "version": "2.0",
+    "size": "≈ 0,6 Mo",
+    "apk": "Calculo.apk"
+  }
+]
