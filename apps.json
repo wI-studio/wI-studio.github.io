@@ -1,5 +1,13 @@
 [
   {
+    "name": "Liste Maligne",
+    "icon": "liste-maligne.png",
+    "description": "Une liste de courses joyeuse qui trie les articles par rayon, estime le budget et vous aide à ne rien oublier. Sans compte, 100 % locale.",
+    "version": "1.0.0",
+    "size": "",
+    "apk": "ListeMaligne.apk"
+  },
+  {
     "name": "Calculo",
     "icon": "calculo.svg",
     "description": "Une calculatrice colorée avec mascotte, défi du jour, thèmes, sons et partage de l’addition.",

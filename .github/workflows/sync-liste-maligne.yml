@@ -1,0 +1,204 @@
+name: Sync Liste Maligne APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la Release wI-studio/liste-maligne (ex. v1.0.0). Vide = dernière Release."
+        required: false
+        type: string
+        default: ""
+      sync_icon:
+        description: "Mettre aussi à jour liste-maligne.png depuis docs/icon.png"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Télécharger l'APK et mettre à jour le catalogue
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Déterminer la Release cible
+        id: release
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          REPO="wI-studio/liste-maligne"
+          if [ -n "${INPUT_TAG}" ]; then
+            TAG="${INPUT_TAG}"
+          else
+            FINAL_URL="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest")"
+            case "${FINAL_URL}" in
+              */releases/tag/*)
+                TAG="${FINAL_URL##*/releases/tag/}"
+                ;;
+              *)
+                echo "::error::Aucune Release publiée trouvée sur ${REPO} (URL finale : ${FINAL_URL}). Créez d'abord un tag v* (ex. v1.0.0) sur ${REPO}."
+                exit 1
+                ;;
+            esac
+          fi
+
+          if ! [[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag invalide : ${TAG} (attendu : vX.Y.Z)."
+            exit 1
+          fi
+
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "Release cible : ${REPO} ${TAG} (version ${VERSION})"
+
+      - name: Télécharger et vérifier l'APK release
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          REPO="wI-studio/liste-maligne"
+          ASSET="liste-maligne-${VERSION}-release.apk"
+          BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
+
+          curl -fsSL --retry 3 --retry-delay 5 "${BASE_URL}/${ASSET}" -o ListeMaligne.apk.tmp
+          curl -fsSL --retry 3 --retry-delay 5 "${BASE_URL}/SHA256SUMS.txt" -o SHA256SUMS.txt.tmp
+
+          python3 - "${ASSET}" ListeMaligne.apk.tmp SHA256SUMS.txt.tmp <<'PY'
+          import hashlib, pathlib, re, sys
+
+          asset, apk_path, sums_path = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
+          data = apk_path.read_bytes()
+          if len(data) == 0:
+              raise SystemExit("APK téléchargé vide.")
+          if not data.startswith(b"PK\x03\x04"):
+              raise SystemExit("Le fichier téléchargé n'est pas une archive APK/ZIP valide.")
+
+          expected = None
+          pattern = re.compile(r"^([0-9a-fA-F]{64})\s+\*?" + re.escape(asset) + r"$")
+          for line in sums_path.read_text(encoding="utf-8").splitlines():
+              m = pattern.match(line.strip())
+              if m:
+                  expected = m.group(1).lower()
+                  break
+          if not expected:
+              raise SystemExit(f"Somme SHA-256 introuvable pour {asset} dans SHA256SUMS.txt.")
+
+          actual = hashlib.sha256(data).hexdigest()
+          if actual != expected:
+              raise SystemExit(f"Échec de vérification SHA-256 : attendu {expected}, obtenu {actual}.")
+
+          print(f"APK valide : {len(data)} octets, SHA-256 {actual}")
+          PY
+
+          mv ListeMaligne.apk.tmp ListeMaligne.apk
+          rm -f SHA256SUMS.txt.tmp
+
+      - name: Mettre à jour l'icône (optionnel)
+        if: inputs.sync_icon
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 5 "https://raw.githubusercontent.com/wI-studio/liste-maligne/${TAG}/docs/icon.png" -o liste-maligne.png.tmp
+          python3 - liste-maligne.png.tmp <<'PY'
+          import pathlib, sys
+          raw = pathlib.Path(sys.argv[1]).read_bytes()
+          if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+              raise SystemExit("L'icône téléchargée n'est pas un PNG valide.")
+          print(f"Icône PNG valide : {len(raw)} octets")
+          PY
+          mv liste-maligne.png.tmp liste-maligne.png
+
+      - name: Mettre à jour apps.json et index.html (sans toucher à Calculo)
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 - "${VERSION}" <<'PY'
+          import json, pathlib, re, sys
+
+          version = sys.argv[1]
+          apk_path = pathlib.Path("ListeMaligne.apk")
+          size_bytes = apk_path.stat().st_size
+          if size_bytes <= 0:
+              raise SystemExit("ListeMaligne.apk est vide.")
+          size_label = f"≈ {size_bytes / 1_000_000:.1f}".replace(".", ",") + " Mo"
+
+          apps_path = pathlib.Path("apps.json")
+          apps = json.loads(apps_path.read_text(encoding="utf-8"))
+          if not isinstance(apps, list):
+              raise SystemExit("apps.json doit contenir un tableau JSON.")
+
+          others_before = [json.dumps(a, ensure_ascii=False, sort_keys=True) for a in apps if a.get("name") != "Liste Maligne"]
+          matches = [a for a in apps if a.get("name") == "Liste Maligne"]
+          if len(matches) != 1:
+              raise SystemExit(f"Attendu exactement 1 entrée 'Liste Maligne' dans apps.json, trouvé {len(matches)}.")
+
+          entry = matches[0]
+          entry["version"] = version
+          entry["size"] = size_label
+
+          others_after = [json.dumps(a, ensure_ascii=False, sort_keys=True) for a in apps if a.get("name") != "Liste Maligne"]
+          if others_before != others_after:
+              raise SystemExit("Les autres entrées d'apps.json ont été modifiées de façon inattendue.")
+
+          apps_path.write_text(json.dumps(apps, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+          index_path = pathlib.Path("index.html")
+          html = index_path.read_text(encoding="utf-8")
+          fallback_re = re.compile(r"(const FALLBACK=\[)(.*?)(\];)", re.DOTALL)
+          m = fallback_re.search(html)
+          if not m:
+              raise SystemExit("FALLBACK introuvable dans index.html.")
+
+          body = m.group(2)
+          entry_re = re.compile(r"\{[^{}]*name:'Liste Maligne'[^{}]*\}")
+          em = entry_re.search(body)
+          if not em:
+              raise SystemExit("Entrée 'Liste Maligne' introuvable dans FALLBACK.")
+
+          old_fb_entry = em.group(0)
+          new_fb_entry, n_ver = re.subn(r"version:'[^']*'", lambda _: f"version:'{version}'", old_fb_entry, count=1)
+          new_fb_entry, n_size = re.subn(r"size:'[^']*'", lambda _: f"size:'{size_label}'", new_fb_entry, count=1)
+          if n_ver != 1 or n_size != 1:
+              raise SystemExit("Impossible de mettre à jour version/size dans FALLBACK.")
+
+          new_body = body[:em.start()] + new_fb_entry + body[em.end():]
+          new_html = html[:m.start(2)] + new_body + html[m.end(2):]
+          index_path.write_text(new_html, encoding="utf-8")
+
+          # Re-valider JSON
+          reloaded = json.loads(apps_path.read_text(encoding="utf-8"))
+          assert reloaded[0]["name"] == "Liste Maligne"
+          assert reloaded[0]["version"] == version
+          assert reloaded[0]["size"] == size_label
+          print(f"Catalogue mis à jour : Liste Maligne v{version} ({size_label}, {size_bytes} octets)")
+          PY
+
+      - name: Commiter et pousser les changements
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          SYNC_ICON: ${{ inputs.sync_icon }}
+        run: |
+          set -euo pipefail
+          git add ListeMaligne.apk apps.json index.html
+          if [ "${SYNC_ICON}" = "true" ] && [ -f liste-maligne.png ]; then
+            git add liste-maligne.png
+          fi
+          if git diff --cached --quiet; then
+            echo "Aucun changement à commiter."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Met à jour Liste Maligne (${TAG})"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

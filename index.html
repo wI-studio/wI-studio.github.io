@@ -47,7 +47,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 let favorites=new Set();try{favorites=new Set(JSON.parse(localStorage.getItem('wk-favorites')||'[]'))}catch{}let catalog=[];let favoritesOnly=false;
-const FALLBACK=[{name:'Calculo',icon:'calculo.svg',description:'Une calculatrice colorée avec mascotte, défi du jour, thèmes, sons et partage de l’addition.',version:'2.0',size:'≈ 0,6 Mo',apk:'Calculo.apk'}];
+const FALLBACK=[{name:'Liste Maligne',icon:'liste-maligne.png',description:'Une liste de courses joyeuse qui trie les articles par rayon, estime le budget et vous aide à ne rien oublier. Sans compte, 100 % locale.',version:'1.0.0',size:'',apk:'ListeMaligne.apk'},{name:'Calculo',icon:'calculo.svg',description:'Une calculatrice colorée avec mascotte, défi du jour, thèmes, sons et partage de l’addition.',version:'2.0',size:'≈ 0,6 Mo',apk:'Calculo.apk'}];
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node};
 function validApp(app){return app&&typeof app.name==='string'&&typeof app.apk==='string'&&/^[\w./-]+\.apk$/i.test(app.apk)&&!app.apk.startsWith('/')&&!app.apk.split('/').includes('..')}
 function card(app){
